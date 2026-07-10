@@ -61,8 +61,11 @@ def fetch_all(urls: list[str], max_workers: int = 4) -> list[str]:
         >>> fetch_all(["a", "b", "c"], max_workers=2)
         ['data:a', 'data:b', 'data:c']
     """
-    # TODO: реализуйте
-    raise NotImplementedError
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        results = list(pool.map(fetch_one, urls))
+    return results
 
 
 # ═══════════════════════════════════════════════════════════
@@ -85,8 +88,26 @@ def fetch_all_with_errors(urls: list[str], max_workers: int = 4) -> list[str | N
         - Для "bad" URL вернуть None
         - Для остальных — результат fetch_one()
     """
-    # TODO: реализуйте
-    raise NotImplementedError
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def safe_fetch(url: str) -> str | None:
+        if "bad" in url:
+            raise ConnectionError(f"Cannot connect to {url}")
+        return fetch_one(url)
+
+    results: list[str | None] = [None] * len(urls)
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_to_index = {pool.submit(safe_fetch, url): i for i, url in enumerate(urls)}
+
+        for future in as_completed(future_to_index):
+            idx = future_to_index[future]
+            try:
+                results[idx] = future.result()
+            except Exception:
+                results[idx] = None
+
+    return results
 
 
 # ═══════════════════════════════════════════════════════════
@@ -123,5 +144,21 @@ def fetch_all_with_progress(
         )
         # completed[-1] == 3
     """
-    # TODO: реализуйте
-    raise NotImplementedError
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    results: list[str] = []
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_to_url = {pool.submit(fetch_one, url): url for url in urls}
+
+        completed = 0
+        total = len(urls)
+
+        for future in as_completed(future_to_url):
+            result = future.result()
+            results.append(result)
+            completed += 1
+            if progress_callback is not None:
+                progress_callback(completed, total)
+
+    return results
