@@ -13,6 +13,9 @@ multiprocessing.Pool.
    lectures/01_lecture/examples/03_multiprocessing/02_cpu_bound.py
 """
 
+from multiprocessing import Pool
+from concurrent.futures import ThreadPoolExecutor
+
 
 # ═══════════════════════════════════════════════════════════
 # ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ — не меняйте их
@@ -50,23 +53,12 @@ def heavy_compute(x: int) -> int:
 
 
 def compute_sequential(numbers: list[int]) -> list[int]:
-    """Вычислить heavy_compute для каждого числа ПОСЛЕДОВАТЕЛЬНО.
-
-    Просто для сравнения с параллельной версией.
-    """
-    # TODO: реализуйте
-    raise NotImplementedError
+    return [heavy_compute(x) for x in numbers]
 
 
 def compute_parallel_pool(numbers: list[int], processes: int = 4) -> list[int]:
-    """Вычислить heavy_compute через multiprocessing.Pool.
-
-    Требования:
-        - Использовать Pool(processes) как context manager
-        - Результаты в порядке numbers
-    """
-    # TODO: реализуйте
-    raise NotImplementedError
+    with Pool(processes=processes) as pool:
+        return list(pool.map(heavy_compute, numbers))
 
 
 # ═══════════════════════════════════════════════════════════
@@ -75,9 +67,5 @@ def compute_parallel_pool(numbers: list[int], processes: int = 4) -> list[int]:
 
 
 def compute_with_threads(numbers: list[int], workers: int = 4) -> list[int]:
-    """Вычислить heavy_compute через ThreadPoolExecutor.
-
-    Должно работать МЕДЛЕННЕЕ, чем Pool, из-за GIL.
-    """
-    # TODO: реализуйте
-    raise NotImplementedError
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(heavy_compute, numbers))
